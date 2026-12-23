@@ -27,8 +27,12 @@ The SQLAlchemy engine and request session dependency are in `src/database.py`.
 Set `DATABASE_URL` to your PostgreSQL connection string before starting the API:
 
 ```sh
-export DATABASE_URL='postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/Paradise'
+$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/Paradise"
+$env:JWT_SECRET = "use-a-long-random-secret-in-production"
 ```
+
+If your PostgreSQL password contains `%`, URL-encode it as `%25` (for example,
+`akm1234%` becomes `akm1234%25`).
 
 The standard PostgreSQL URL works with both the API and `psql`; the API selects
 the installed psycopg 3 driver automatically. The default points to a local
@@ -44,3 +48,51 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schem
 
 Use `Depends(get_db)` from `src.database` in route handlers to receive a
 request-scoped SQLAlchemy session.
+
+## Authentication API
+
+Start the API from this directory with `uvicorn src.main:app --reload`.
+
+### Register
+
+`POST /auth/register`
+
+```json
+{
+  "full_name": "Aisha Rahman",
+  "email": "aisha@example.com",
+  "password": "StrongPass123!",
+  "phone": "+65 8123 4567"
+}
+```
+
+### Login
+
+`POST /auth/login`
+
+```json
+{
+  "email": "aisha@example.com",
+  "password": "StrongPass123!"
+}
+```
+
+Use the returned token as `Authorization: Bearer <access_token>` when calling
+`GET /auth/me`.
+
+PowerShell examples:
+
+```powershell
+$body = @{
+  full_name = "Aisha Rahman"
+  email = "aisha@example.com"
+  password = "StrongPass123!"
+  phone = "+65 8123 4567"
+} | ConvertTo-Json
+
+$registered = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/auth/register -ContentType "application/json" -Body $body
+
+$loginBody = @{ email = "aisha@example.com"; password = "StrongPass123!" } | ConvertTo-Json
+$loggedIn = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/auth/login -ContentType "application/json" -Body $loginBody
+Invoke-RestMethod -Uri http://127.0.0.1:8000/auth/me -Headers @{ Authorization = "Bearer $($loggedIn.access_token)" }
+```
