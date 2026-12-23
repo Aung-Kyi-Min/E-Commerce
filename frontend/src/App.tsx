@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
-type Product = { name: string; category: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string }
+type Product = { name: string; category: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string; description: string; seller: string; location: string; sellerRating: string }
 const categories = ['All products', 'New arrivals', 'Home & living', 'Fashion', 'Tech essentials']
 const products: Product[] = [
-  { name: 'Linen lounge chair', category: 'Home & living', price: 129, oldPrice: 169, rating: '4.9', reviews: 128, color: 'sand', emoji: 'chair', badge: '25% off' },
-  { name: 'Everyday canvas tote', category: 'Fashion', price: 38, rating: '4.8', reviews: 86, color: 'peach', emoji: 'bag', badge: 'Bestseller' },
-  { name: 'Studio wireless headphones', category: 'Tech essentials', price: 89, oldPrice: 119, rating: '4.7', reviews: 214, color: 'lavender', emoji: 'headphones', badge: 'New' },
-  { name: 'Ceramic pour-over set', category: 'Home & living', price: 46, rating: '4.9', reviews: 64, color: 'mint', emoji: 'coffee' },
+  { name: 'Linen lounge chair', category: 'Home & living', price: 129, oldPrice: 169, rating: '4.9', reviews: 128, color: 'sand', emoji: 'chair', badge: '25% off', description: 'A relaxed, hand-finished seat made for slow afternoons.', seller: 'Form & Field Studio', location: 'Kuala Lumpur', sellerRating: '4.9' },
+  { name: 'Everyday canvas tote', category: 'Fashion', price: 38, rating: '4.8', reviews: 86, color: 'peach', emoji: 'bag', badge: 'Bestseller', description: 'A sturdy everyday carry, sewn locally from cotton canvas.', seller: 'Sunday Carry Co.', location: 'Petaling Jaya', sellerRating: '4.8' },
+  { name: 'Studio wireless headphones', category: 'Tech essentials', price: 89, oldPrice: 119, rating: '4.7', reviews: 214, color: 'lavender', emoji: 'headphones', badge: 'New', description: 'Comfortable wireless sound with a 30-hour battery.', seller: 'Good Sound Supply', location: 'George Town', sellerRating: '4.9' },
+  { name: 'Ceramic pour-over set', category: 'Home & living', price: 46, rating: '4.9', reviews: 64, color: 'mint', emoji: 'coffee', description: 'Small-batch glazed stoneware for your morning brew.', seller: 'Morrow Ceramics', location: 'Ipoh', sellerRating: '5.0' },
 ]
 const money = (amount: number) => `$${amount.toFixed(2)}`
 
@@ -21,8 +21,30 @@ function App() {
   const [filterOpen, setFilterOpen] = useState(false)
   const [sortBy, setSortBy] = useState('featured')
   const [maxPrice, setMaxPrice] = useState(200)
+  const [showBackToTop, setShowBackToTop] = useState(false)
+  const [language, setLanguage] = useState('English')
+  const [helpOpen, setHelpOpen] = useState(false)
+  const helpButtonRef = useRef<HTMLButtonElement>(null)
+  const helpPanelRef = useRef<HTMLElement>(null)
 
-  const selectCategory = (category: string) => { setActiveCategory(category); setOpenDropdown(null); document.querySelector('#new')?.scrollIntoView({ behavior: 'smooth' }) }
+  useEffect(() => {
+    const updateScrollState = () => setShowBackToTop(window.scrollY > 240)
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
+
+  useEffect(() => {
+    if (!helpOpen) return
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!helpPanelRef.current?.contains(target) && !helpButtonRef.current?.contains(target)) setHelpOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [helpOpen])
+
+  const selectCategory = (category: string) => { setActiveCategory(category); setOpenDropdown(null); setMenuOpen(false); document.querySelector('#new')?.scrollIntoView({ behavior: 'smooth' }) }
   const visibleProducts = useMemo(() => {
     const filtered = products.filter((product) => {
       const categoryMatch = activeCategory === 'All products' || (activeCategory === 'New arrivals' ? product.badge === 'New' : product.category === activeCategory)
@@ -36,23 +58,41 @@ function App() {
     <main className="storefront">
       <div className="announcement">Free shipping on orders over $75 <span>*</span> Easy 30-day returns</div>
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="Paradise home"><span className="brand-mark">P</span><span>Paradise<span className="brand-dot">.</span></span></a>
-        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
-          <div className="nav-dropdown"><button onClick={() => setOpenDropdown(openDropdown === 'shop' ? null : 'shop')} aria-expanded={openDropdown === 'shop'}>Shop <small>v</small></button>{openDropdown === 'shop' && <div className="dropdown-menu"><button onClick={() => selectCategory('All products')}>All products</button><button onClick={() => selectCategory('New arrivals')}>New arrivals</button><button onClick={() => selectCategory('Best sellers')}>Best sellers</button></div>}</div>
-          <div className="nav-dropdown"><button onClick={() => setOpenDropdown(openDropdown === 'categories' ? null : 'categories')} aria-expanded={openDropdown === 'categories'}>Categories <small>v</small></button>{openDropdown === 'categories' && <div className="dropdown-menu">{categories.slice(2).map((category) => <button key={category} onClick={() => selectCategory(category)}>{category}</button>)}</div>}</div>
-          <div className="nav-dropdown"><button onClick={() => setOpenDropdown(openDropdown === 'about' ? null : 'about')} aria-expanded={openDropdown === 'about'}>About us <small>v</small></button>{openDropdown === 'about' && <div className="dropdown-menu"><a href="#story">Our story</a><a href="#story">Sustainability</a><a href="#story">Contact</a></div>}</div>
-        </nav>
-        <div className="header-actions"><label className="search-box"><span aria-hidden="true">?</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products" aria-label="Search products" /></label><button className="icon-button account-button" aria-label="Account">o</button><button className="cart-button" aria-label={`${cartCount} items in cart`}>Bag <span>{cartCount}</span></button><button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">☰</button></div>
+        <div className="header-topline"><div className="header-top-inner"><div className="utility-links"><a href="#about">Seller centre</a><a href="#about">Start selling</a><a href="#about">Our community</a></div><div className="utility-actions"><label className="language-picker"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></svg><select aria-label="Choose language" value={language} onChange={(event) => setLanguage(event.target.value)}><option>English</option><option>Bahasa Melayu</option><option>中文</option></select><span aria-hidden="true">⌄</span></label><a href="#contact">Help</a><a href="#contact">Sign in</a><a className="utility-signup" href="#contact">Sign up</a></div></div></div>
+        <div className="header-main"><a className="brand" href="#top" aria-label="Paradise home"><span className="brand-mark">P</span><span>Paradise<span className="brand-dot">.</span></span></a><form className="search-box" onSubmit={(event) => { event.preventDefault(); document.querySelector('#new')?.scrollIntoView({ behavior: 'smooth' }) }}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products, shops and more" aria-label="Search products" /><button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg></button></form><div className="header-actions"><button className="cart-button" aria-label={`${cartCount} items in cart`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 3h2.2l2.1 12.2a2 2 0 0 0 2 1.7h9.1a2 2 0 0 0 1.9-1.4L22 8H6" /><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /></svg><span>{cartCount}</span></button><button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">☰</button></div></div>
+        <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation"><div className="nav-dropdown" onMouseEnter={() => setOpenDropdown('shop')} onMouseLeave={() => setOpenDropdown(null)}><button onClick={() => setOpenDropdown(openDropdown === 'shop' ? null : 'shop')} aria-expanded={openDropdown === 'shop'}>Shop <small>⌄</small></button>{openDropdown === 'shop' && <div className="dropdown-menu"><button onClick={() => selectCategory('All products')}>All products</button><button onClick={() => selectCategory('New arrivals')}>New arrivals</button></div>}</div><div className="nav-dropdown" onMouseEnter={() => setOpenDropdown('categories')} onMouseLeave={() => setOpenDropdown(null)}><button onClick={() => setOpenDropdown(openDropdown === 'categories' ? null : 'categories')} aria-expanded={openDropdown === 'categories'}>Categories <small>⌄</small></button>{openDropdown === 'categories' && <div className="dropdown-menu">{categories.slice(2).map((category) => <button key={category} onClick={() => selectCategory(category)}>{category}</button>)}</div>}</div><a className="nav-link" href="#about" onClick={() => setMenuOpen(false)}>About us</a><a className="nav-link" href="#contact" onClick={() => setMenuOpen(false)}>Contact us</a></nav>
       </header>
       <section className="hero" id="top"><div className="hero-copy"><p className="eyebrow">Thoughtfully made, beautifully lived</p><h1>Good things for<br /><em>everyday living.</em></h1><p className="hero-text">Discover considered essentials that bring a little more joy, ease, and intention to your daily rituals.</p><a className="primary-button" href="#shop">Explore the collection <span>{'->'}</span></a><div className="hero-note"><span className="avatar-stack"><i>*</i><i>+</i><i>o</i></span> Loved by 12,000+ customers</div></div><div className="hero-art" aria-label="A curated selection of lifestyle products"><div className="sun-shape" /><div className="hero-card hero-card-back">*</div><div className="hero-card hero-card-front"><span>o</span><small>slow mornings</small></div><div className="hero-sticker">made for<br /><strong>the good<br />parts</strong></div></div></section>
       <section className="category-strip" id="shop" aria-label="Product categories"><span className="section-kicker">Browse by</span><div className="category-list">{categories.map((category) => <button key={category} className={activeCategory === category ? 'active' : ''} onClick={() => selectCategory(category)}>{category}</button>)}</div></section>
       <section className="products-section" id="new"><div className="section-heading"><div><p className="eyebrow">A little something new</p><h2>Curated for you</h2></div><div className="catalog-actions"><button className={`filter-button ${filterOpen ? 'active' : ''}`} onClick={() => setFilterOpen(!filterOpen)}>Filter <span>F</span></button><a className="text-link" href="#shop">View all products <span>{'->'}</span></a></div></div>
         {filterOpen && <div className="filter-panel"><label>Category<select value={activeCategory} onChange={(event) => setActiveCategory(event.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label><label>Sort by<select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label><label>Maximum price <strong>{money(maxPrice)}</strong><input type="range" min="40" max="200" step="10" value={maxPrice} onChange={(event) => setMaxPrice(Number(event.target.value))} /></label><button className="clear-filter" onClick={() => { setActiveCategory('All products'); setSortBy('featured'); setMaxPrice(200); setQuery('') }}>Clear filters</button></div>}
         <div className="tag-row" aria-label="Product category tags"><span className="tag-label">Tags:</span>{categories.map((category) => <button key={category} className={`category-tag ${activeCategory === category ? 'selected' : ''}`} onClick={() => selectCategory(category)}>{category}<span>{category === 'All products' ? products.length : products.filter((product) => category === 'New arrivals' ? product.badge === 'New' : product.category === category).length}</span></button>)}</div>
-        <div className="product-grid">{visibleProducts.length ? visibleProducts.map((product) => <article className="product-card" key={product.name}><div className={`product-image ${product.color}`}>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={`heart-button ${saved.includes(product.name) ? 'saved' : ''}`} onClick={() => toggleSaved(product.name)} aria-label={`Save ${product.name}`}>{saved.includes(product.name) ? '♥' : '♡'}</button><span className={`product-emoji ${product.emoji}`} role="img" aria-label={product.name}></span></div><div className="product-details"><div><h3>{product.name}</h3><p className="rating">* {product.rating} <span>({product.reviews})</span></p><p className="product-category">{product.category}</p></div><div className="price"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div></div><button className="add-button" onClick={() => setCartCount(cartCount + 1)}>Add to bag <span>+</span></button></article>) : <p className="empty-state">No products found. Try another filter.</p>}</div>
+        <div className="product-grid">{visibleProducts.length ? visibleProducts.map((product) => <article className="product-card" key={product.name}><div className={`product-image ${product.color}`}>{product.badge && <span className="product-badge">{product.badge}</span>}<button className={`heart-button ${saved.includes(product.name) ? 'saved' : ''}`} onClick={() => toggleSaved(product.name)} aria-label={`Save ${product.name}`}>{saved.includes(product.name) ? '♥' : '♡'}</button><span className={`product-emoji ${product.emoji}`} role="img" aria-label={product.name}></span></div><div className="product-details"><div><h3>{product.name}</h3><p className="rating">★ {product.rating} <span>({product.reviews})</span></p><p className="product-category">{product.category}</p></div><div className="price"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div></div><p className="product-description">{product.description}</p><div className="seller-info"><span className="seller-avatar">{product.seller.charAt(0)}</span><span><strong>{product.seller}</strong><small>{product.location} · ★ {product.sellerRating} seller</small></span></div><button className="add-button" onClick={() => setCartCount(cartCount + 1)}>Add to cart <span>+</span></button></article>) : <p className="empty-state">No products found. Try another filter.</p>}</div>
       </section>
-      <section className="benefits" id="story"><div className="benefit"><span>o</span><div><strong>Made to last</strong><p>Thoughtful materials, timeless design.</p></div></div><div className="benefit"><span>R</span><div><strong>Simple returns</strong><p>30 days to decide, no questions asked.</p></div></div><div className="benefit"><span>*</span><div><strong>Kindly packed</strong><p>Beautifully wrapped, plastic-free delivery.</p></div></div></section>
-      <footer><span>Copyright 2026 Paradise Goods</span><span>Made for the everyday.</span><div><a href="#top">Instagram</a><a href="#top">Contact</a></div></footer>
+      <section className="benefits" id="about"><div className="benefit"><span>o</span><div><strong>A marketplace with a little more meaning</strong><p>Paradise brings independent makers and thoughtful shoppers together.</p></div></div><div className="benefit"><span>R</span><div><strong>Shop small, shop directly</strong><p>Every listing comes from a real seller with a story behind it.</p></div></div><div className="benefit"><span>*</span><div><strong>Kindly packed</strong><p>Beautifully wrapped, plastic-free delivery.</p></div></div></section>
+      <footer className="site-footer" id="contact">
+        <div className="footer-column">
+          <h2>Need a hand?</h2>
+          <a href="mailto:hello@paradise.goods">Help center</a>
+          <a href="#shop">How to buy</a>
+          <a href="#shop">Shipping &amp; delivery</a>
+          <a href="#shop">Returns &amp; refunds</a>
+          <a href="mailto:hello@paradise.goods">Questions?</a>
+          <a href="mailto:hello@paradise.goods">Contact us</a>
+        </div>
+        <div className="footer-column">
+          <h2>Paradise</h2>
+          <a href="#about">About Paradise</a>
+          <a href="#about">Sell with us</a>
+          <a href="#about">Our community</a>
+          <a href="#about">Terms &amp; conditions</a>
+          <a href="#about">Privacy policy</a>
+          <a href="#top">Instagram</a>
+        </div>
+        <div className="footer-bottom"><span>© 2026 Paradise Goods</span><span>Made for the everyday.</span></div>
+      </footer>
+      <div className="floating-actions">{showBackToTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" title="Back to top">↑</button>}<button ref={helpButtonRef} className="help-chat-button" onClick={() => setHelpOpen(!helpOpen)} aria-label={helpOpen ? 'Close customer help center' : 'Open customer help center'} aria-expanded={helpOpen} title="Customer help center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.4a8.4 8.4 0 0 1-8.7 8.1 9.4 9.4 0 0 1-3.9-.8l-4.4 1.1 1.2-4A7.7 7.7 0 0 1 3 11.4a8.4 8.4 0 0 1 8.8-8.1 8.4 8.4 0 0 1 8.7 8.1Z" /><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" /></svg></button></div>
+      {helpOpen && <aside ref={helpPanelRef} className="help-chat-panel" aria-label="Customer help center"><div className="help-chat-heading"><span>Paradise support</span><button onClick={() => setHelpOpen(false)} aria-label="Close help center">×</button></div><p>Hi there! How can we help you today?</p><a href="mailto:hello@paradise.goods">Contact our customer care team <span>→</span></a><a href="#contact" onClick={() => setHelpOpen(false)}>Visit the help center <span>→</span></a></aside>}
     </main>
   )
 }
