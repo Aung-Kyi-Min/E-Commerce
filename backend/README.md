@@ -80,6 +80,91 @@ Start the API from this directory with `uvicorn src.main:app --reload`.
 Use the returned token as `Authorization: Bearer <access_token>` when calling
 `GET /auth/me`.
 
+## Seller product API
+
+Seller product routes require a bearer token from `POST /auth/login` and an
+approved seller profile. The seeded seller account is
+`sam.seller@example.com` with password `test123`. Product reads and writes are
+scoped to the seller profile belonging to the authenticated user. Open
+`http://127.0.0.1:8000/docs` to try the endpoints interactively; use the
+**Authorize** button with the access token (without adding `Bearer `).
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/seller/products` | List this seller's products; supports `status`, `search`, `limit`, and `offset` |
+| `GET` | `/seller/products/{product_id}` | Read one of this seller's products |
+| `POST` | `/seller/products` | Create a product |
+| `PUT` | `/seller/products/{product_id}` | Replace a product's editable fields |
+| `DELETE` | `/seller/products/{product_id}` | Delete a product (returns `204`; referenced products return `409`) |
+
+Product request body for both create and update:
+
+```json
+{
+  "product_name": "Handmade ceramic mug",
+  "description": "A glazed stoneware mug, made in small batches.",
+  "price": 28.50,
+  "stock_quantity": 12,
+  "status": "active",
+  "categories": ["Home and Living", "Kitchen"]
+}
+```
+
+`status` accepts `active`, `draft`, or `archived`. `categories` is optional and
+defaults to an empty list. Category names are created when needed and attached
+to the product. Price must be nonnegative with at most two decimal places, and
+stock must be a nonnegative integer. Update requests replace the full editable
+product body, including its category list. Product names must be unique within
+one seller's catalog, ignoring letter case. Creating or renaming a product to
+a name that seller already uses returns `409 Conflict`; another seller may
+use the same name.
+
+### Test with PowerShell
+
+Run these commands after starting the API and loading the sample database seed:
+
+```powershell
+$loginBody = @{ email = "sam.seller@example.com"; password = "test123" } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/auth/login -ContentType "application/json" -Body $loginBody
+$headers = @{ Authorization = "Bearer $($login.access_token)" }
+
+# List, optionally filter: ?status=active&search=mug&limit=20&offset=0
+Invoke-RestMethod -Uri http://127.0.0.1:8000/seller/products -Headers $headers
+
+# Create
+$productBody = @{
+  product_name = "Handmade ceramic mug"
+  description = "A glazed stoneware mug, made in small batches."
+  price = 28.50
+  stock_quantity = 12
+  status = "active"
+  categories = @("Home and Living", "Kitchen")
+} | ConvertTo-Json
+$created = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/seller/products -Headers $headers -ContentType "application/json" -Body $productBody
+$productId = $created.product_id
+
+# Read one
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/seller/products/$productId" -Headers $headers
+
+# Update (PUT replaces all editable fields)
+$updateBody = @{
+  product_name = "Handmade ceramic mug - sea green"
+  description = "Sea green glazed stoneware mug."
+  price = 30.00
+  stock_quantity = 10
+  status = "active"
+  categories = @("Home and Living", "Kitchen")
+} | ConvertTo-Json
+Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:8000/seller/products/$productId" -Headers $headers -ContentType "application/json" -Body $updateBody
+
+# Delete (204 No Content)
+Invoke-WebRequest -Method Delete -Uri "http://127.0.0.1:8000/seller/products/$productId" -Headers $headers
+```
+
+Unauthenticated requests return `401`; users without an approved seller profile
+receive `403`. A product owned by another seller is returned as `404`, so the
+API does not expose whether another seller's product ID exists.
+
 PowerShell examples:
 
 ```powershell

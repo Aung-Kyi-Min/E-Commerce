@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pwdlib import PasswordHash
+from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,7 +17,9 @@ from .database import get_db
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-password_hash = PasswordHash.recommended()
+# New passwords use Argon2; BcryptHasher also verifies the legacy sample
+# accounts shipped in database/seeds/001_sample_data.sql.
+password_hash = PasswordHash((PasswordHash.recommended().hashers[0], BcryptHasher()))
 bearer_scheme = HTTPBearer(auto_error=False)
 JWT_SECRET = os.getenv("JWT_SECRET", "change-this-development-secret")
 JWT_ALGORITHM = "HS256"
