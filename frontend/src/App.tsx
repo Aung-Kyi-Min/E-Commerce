@@ -14,6 +14,10 @@ import {
   Route,
   Routes,
 } from 'react-router-dom'
+import {
+  ProductManagementPage,
+  UserManagementPage,
+} from './AdminManagementPages'
 import './App.css'
 
 const navigationItems = [
@@ -110,32 +114,20 @@ function DashboardPage() {
   )
 }
 
-function ManagementPage({
+function PlaceholderPage({
   title,
   description,
-  actionLabel,
 }: {
   title: string
   description: string
-  actionLabel: string
 }) {
   return (
     <>
       <PageHeader description={description} title={title} />
       <section className="panel">
-        <div className="panel-toolbar">
-          <input
-            aria-label={`Search ${title}`}
-            placeholder={`Search ${title.toLowerCase()}`}
-          />
-          <button type="button">{actionLabel}</button>
-        </div>
         <div className="empty-state">
           <h3>{title} is ready to build</h3>
-          <p>
-            Connect this page to the backend API to load records, filters, and
-            actions.
-          </p>
+          <p>Connect this page to its backend API when that module is implemented.</p>
         </div>
       </section>
     </>
@@ -150,8 +142,7 @@ function App() {
           <Route element={<DashboardPage />} index />
           <Route
             element={
-              <ManagementPage
-                actionLabel="Review applications"
+              <PlaceholderPage
                 description="Review and approve seller applications."
                 title="Seller Approval"
               />
@@ -159,29 +150,16 @@ function App() {
             path="sellers"
           />
           <Route
-            element={
-              <ManagementPage
-                actionLabel="Add user"
-                description="Manage customer and seller accounts."
-                title="User Management"
-              />
-            }
+            element={<UserManagementPage />}
             path="users"
           />
           <Route
-            element={
-              <ManagementPage
-                actionLabel="Add product"
-                description="Review, create, and manage marketplace products."
-                title="Product Management"
-              />
-            }
+            element={<ProductManagementPage />}
             path="products"
           />
           <Route
             element={
-              <ManagementPage
-                actionLabel="Export orders"
+              <PlaceholderPage
                 description="Track order status and marketplace fulfillment."
                 title="Order Monitoring"
               />
