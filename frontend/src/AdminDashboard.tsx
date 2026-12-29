@@ -23,6 +23,19 @@ function AdminDashboard() {
   const sellers = users.filter((user) => user.role === 'seller').length
 
   return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="/admindashboard"><span className="brand-mark">P</span><span>Paradise<span className="brand-dot">.</span><small>ADMIN STUDIO</small></span></a>
+        <button className="store-switcher" type="button"><span className="store-avatar">P</span><span><b>Paradise Goods</b><small>Administration</small></span><span className="switch-chevron">⌄</span></button>
+        <div className="sidebar-nav">
+          <div className="nav-group"><p>MANAGE</p><a className="nav-item selected" href="/admindashboard"><span className="nav-icon">▣</span>Overview</a><a className="nav-item" href="/admin/users"><span className="nav-icon">♙</span>Users</a><a className="nav-item" href="/admin/sellers"><span className="nav-icon">◇</span>Sellers</a><a className="nav-item" href="/admin/products"><span className="nav-icon">▤</span>Products</a><a className="nav-item" href="/admin/orders"><span className="nav-icon">▥</span>Orders</a></div>
+          <div className="nav-group"><p>INSIGHTS</p><a className="nav-item" href="/admindashboard"><span className="nav-icon">↗</span>Analytics</a><a className="nav-item" href="/admindashboard"><span className="nav-icon">⚙</span>Settings</a></div>
+        </div>
+        <div className="sidebar-bottom"><div className="help-card"><span>✦</span><b>Need a hand?</b><small>Visit the admin help center</small><button type="button">Get support <span>↗</span></button></div><button className="profile-button" type="button"><span className="profile-avatar">AD</span><span><b>Admin</b><small>Marketplace owner</small></span><span className="profile-more">•••</span></button></div>
+      </aside>
+      <main className="main-area">
+        <header className="topbar"><div className="breadcrumbs"><span>Paradise Goods</span><b>/</b><strong>Admin overview</strong></div><div className="top-actions"><label className="global-search"><span>⌕</span><input placeholder="Search anything..." /><kbd>⌘ K</kbd></label><button className="top-icon" aria-label="Notifications" type="button">♧<i /></button><button className="top-help" type="button">Help center <span>↗</span></button></div></header>
+        <div className="page-content">
     <div className="admin-dashboard-shell">
       <header className="admin-dashboard-topbar">
         <div>
@@ -73,6 +86,9 @@ function AdminDashboard() {
           </div>
         </article>
       </section>
+    </div>
+        </div>
+      </main>
     </div>
   )
 }
