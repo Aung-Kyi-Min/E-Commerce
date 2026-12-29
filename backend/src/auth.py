@@ -24,7 +24,9 @@ from .database import get_db
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
-password_hash = PasswordHash.recommended()
+# New passwords use the recommended Argon2 hasher; keep bcrypt enabled to
+# authenticate accounts created by the SQL sample seed and older deployments.
+password_hash = PasswordHash([*PasswordHash.recommended().hashers, BcryptHasher()])
 bearer_scheme = HTTPBearer(auto_error=False)
 JWT_SECRET = os.getenv("JWT_SECRET", "change-this-development-secret")
 JWT_ALGORITHM = "HS256"
@@ -127,7 +129,8 @@ def _buyer_role_id(db: Session) -> int:
 
 
 def _send_phone_otp(phone: str, purpose: str, code: str) -> str:
-    provider = os.getenv("SMS_PROVIDER", "sns").strip().lower()
+    # Local development should work without AWS credentials; production can opt in to SNS.
+    provider = os.getenv("SMS_PROVIDER", "console").strip().lower()
     if provider == "console":
         logger.warning("DEV ONLY OTP (%s) for phone ending %s: %s", purpose, phone[-4:], code)
         return "console"
