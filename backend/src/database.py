@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+psycopg://postgres:postgres@localhost:5432/Paradise",
+    "postgresql+psycopg://postgres:postgres@localhost:5433/Paradise",
 )
 if DATABASE_URL.startswith("postgresql://"):
     # Keep the standard PostgreSQL URI usable by both SQLAlchemy and psql.

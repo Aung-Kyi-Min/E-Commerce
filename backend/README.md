@@ -27,7 +27,7 @@ The SQLAlchemy engine and request session dependency are in `src/database.py`.
 Set `DATABASE_URL` to your PostgreSQL connection string before starting the API:
 
 ```sh
-$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/Paradise"
+$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5433/Paradise"
 $env:JWT_SECRET = "use-a-long-random-secret-in-production"
 ```
 
