@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import {
   BrowserRouter,
-  Navigate,
   NavLink,
   Outlet,
   Route,
@@ -36,13 +35,10 @@ function AdminLayout() {
           <BarChart3 aria-hidden="true" size={24} />
           <span>Admin Console</span>
         </div>
-
         <nav aria-label="Admin navigation" className="sidebar-nav">
           {navigationItems.map(({ label, to, icon: Icon, end }) => (
             <NavLink
-              className={({ isActive }) =>
-                `nav-link${isActive ? ' active' : ''}`
-              }
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
               end={end}
               key={to}
               to={to}
@@ -52,7 +48,6 @@ function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-
         <div className="sidebar-footer">E-Commerce Admin</div>
       </aside>
 
@@ -64,7 +59,6 @@ function AdminLayout() {
           </div>
           <div className="admin-user">Admin</div>
         </header>
-
         <main className="page-content">
           <Outlet />
         </main>
@@ -76,11 +70,9 @@ function AdminLayout() {
 function PageHeader({ title, description }: { title: string; description: string }) {
   return (
     <div className="page-header">
-      <div>
-        <p className="eyebrow">Admin workspace</p>
-        <h2>{title}</h2>
-        <p className="page-description">{description}</p>
-      </div>
+      <p className="eyebrow">Admin workspace</p>
+      <h2>{title}</h2>
+      <p className="page-description">{description}</p>
     </div>
   )
 }
@@ -93,22 +85,10 @@ function DashboardPage() {
         title="Dashboard"
       />
       <section className="stat-grid" aria-label="Dashboard summary">
-        <article className="stat-card">
-          <span>Pending sellers</span>
-          <strong>0</strong>
-        </article>
-        <article className="stat-card">
-          <span>Total users</span>
-          <strong>0</strong>
-        </article>
-        <article className="stat-card">
-          <span>Active products</span>
-          <strong>0</strong>
-        </article>
-        <article className="stat-card">
-          <span>Open orders</span>
-          <strong>0</strong>
-        </article>
+        <article className="stat-card"><span>Pending sellers</span><strong>0</strong></article>
+        <article className="stat-card"><span>Total users</span><strong>0</strong></article>
+        <article className="stat-card"><span>Active products</span><strong>0</strong></article>
+        <article className="stat-card"><span>Open orders</span><strong>0</strong></article>
       </section>
     </>
   )
@@ -134,6 +114,17 @@ function PlaceholderPage({
   )
 }
 
+function StorefrontPage() {
+  return (
+    <main className="storefront-entry">
+      <p className="eyebrow">Paradise marketplace</p>
+      <h1>Good things for everyday living.</h1>
+      <p>Browse thoughtful products from independent sellers.</p>
+      <a className="primary-button" href="/admin">Open admin dashboard</a>
+    </main>
+  )
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -149,14 +140,8 @@ function App() {
             }
             path="sellers"
           />
-          <Route
-            element={<UserManagementPage />}
-            path="users"
-          />
-          <Route
-            element={<ProductManagementPage />}
-            path="products"
-          />
+          <Route element={<UserManagementPage />} path="users" />
+          <Route element={<ProductManagementPage />} path="products" />
           <Route
             element={
               <PlaceholderPage
@@ -167,7 +152,7 @@ function App() {
             path="orders"
           />
         </Route>
-        <Route element={<Navigate replace to="/admin" />} path="*" />
+        <Route element={<StorefrontPage />} path="*" />
       </Routes>
     </BrowserRouter>
   )
