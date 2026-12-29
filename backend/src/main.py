@@ -13,6 +13,11 @@ from .admin_orders import router as admin_orders_router
 from .database import get_db
 from .orders import router as orders_router
 from .seller_products import router as seller_products_router
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .auth import router as auth_router
+from .catalog import router as catalog_router
 
 app = FastAPI(title="E-Commerce API")
 app.add_middleware(
@@ -153,6 +158,7 @@ products: dict[int, Product] = {
         created_at=datetime.now(timezone.utc),
     ),
 }
+app.include_router(catalog_router)
 
 
 @app.get("/health")

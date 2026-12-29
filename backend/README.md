@@ -29,6 +29,8 @@ Copy `.env.example` to `.env` and set your local PostgreSQL credentials there:
 ```sh
 cp .env.example .env
 # Edit .env and replace YOUR_PASSWORD with the password for your local postgres user.
+$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5433/Paradise"
+$env:JWT_SECRET = "use-a-long-random-secret-in-production"
 ```
 
 The API loads `backend/.env` automatically when it starts. You can also set
@@ -59,6 +61,37 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_phone_otp.sql
 
 Use `Depends(get_db)` from `src.database` in route handlers to receive a
 request-scoped SQLAlchemy session.
+
+## Marketplace catalog API
+
+Apply `database/migrations/002_marketplace_catalog.sql` after the initial
+schema to add category hierarchy, listing condition/discount metadata, and
+seller-funded promotion support. Then apply
+`database/migrations/003_product_detail_media.sql` for seller-managed product
+features and gallery views. Apply
+`database/migrations/004_product_reviews.sql` to enable review and feedback
+queries.
+
+- `GET /catalog/categories` — category tree rows and active-listing counts.
+- `GET /catalog/products` — paginated listings. Supports `q`, `category`,
+  `min_price`, `max_price`, `condition` (`new`, `like_new`, `good`, `fair`),
+  `sort` (`featured`, `newest`, `price_asc`, `price_desc`, `popular`), `page`,
+  and `page_size` (1–60). Returns `{items, page, page_size, total, pages}`.
+- `GET /catalog/featured?limit=8` — popular listings for the home page.
+- `GET /catalog/products/{product_id}` — active listing details.
+- `GET /catalog/products/{product_id}/reviews?page=1&page_size=5` — newest published feedback, paginated with reviewer and optional photo.
+- `GET /catalog/sellers?q=...` — approved seller shops and active listing counts.
+
+Product detail responses include seller-managed `description`, `features`,
+`condition`, and `image_urls`. Sellers should provide distinct front, side,
+back, and close-up images (up to four); the storefront labels each view and
+shows a clear empty state when a view has not been uploaded.
+
+Only active, in-stock products from approved seller profiles are discoverable.
+Promotion records are only shown as sponsored while active, within their date
+window, and with budget remaining. A promotion never substitutes for seller
+approval or listing availability; the API marks it with `sponsored: true` so
+clients can label paid placement transparently.
 
 ## Authentication API
 
