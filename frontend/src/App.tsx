@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import './App.css'
+import SellerDashboard from './SellerDashboard'
 
 type Product = { name: string; category: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string; description: string; seller: string; location: string; sellerRating: string }
 type Customer = { user_id: number; full_name: string; email: string; phone: string | null; status: string }
@@ -151,6 +152,10 @@ function App() {
     localStorage.removeItem('paradise_access_token')
     setCurrentUser(null)
     setAccountMenuOpen(false)
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/sellerdashboard') {
+    return <SellerDashboard />
   }
 
   return (
