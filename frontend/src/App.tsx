@@ -39,6 +39,12 @@ function App() {
   const [loggedOut, setLoggedOut] = useState(false)
   const [form, setForm] = useState({ name: '', description: '', categories: '', price: '', stock: '', status: 'active' as ProductStatus })
 
+  useEffect(() => {
+    if (window.location.pathname === '/') {
+      window.history.replaceState(null, '', '/sellerdashboard')
+    }
+  }, [])
+
   const filteredProducts = useMemo(() => products.filter(p => (productFilter === 'All products' || p.status === productFilter || (productFilter === 'Low stock' && p.stock > 0 && p.stock <= 5) || (productFilter === 'Out of stock' && p.stock === 0)) && `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(query.toLowerCase())), [products, productFilter, query])
   const filteredOrders = useMemo(() => orders.filter(o => (orderFilter === 'All orders' || o.status === orderFilter) && `${o.id} ${o.customer}`.toLowerCase().includes(query.toLowerCase())), [orders, orderFilter, query])
   const flash = (message: string) => { setNotice(message); window.setTimeout(() => setNotice(''), 2600) }
