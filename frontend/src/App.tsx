@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import './App.css'
 import SellerDashboard from './SellerDashboard'
+import AdminDashboard from './AdminDashboard'
 
 type Product = { name: string; category: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string; description: string; seller: string; location: string; sellerRating: string }
 type Customer = { user_id: number; full_name: string; email: string; phone: string | null; status: string }
@@ -156,6 +157,10 @@ function App() {
 
   if (window.location.pathname.replace(/\/+$/, '') === '/sellerdashboard') {
     return <SellerDashboard />
+  }
+
+  if (['/admin', '/admindashboard', '/admin/sellers', '/admin/users', '/admin/products', '/admin/orders'].includes(window.location.pathname.replace(/\/+$/, ''))) {
+    return <AdminDashboard />
   }
 
   return (
