@@ -159,7 +159,7 @@ function App() {
     return <SellerDashboard />
   }
 
-  if (['/admin', '/admindashboard'].includes(window.location.pathname.replace(/\/+$/, ''))) {
+  if (['/admin', '/admindashboard', '/admin/sellers', '/admin/users', '/admin/products', '/admin/orders'].includes(window.location.pathname.replace(/\/+$/, ''))) {
     return <AdminDashboard />
   }
 

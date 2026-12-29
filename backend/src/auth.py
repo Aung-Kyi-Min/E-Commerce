@@ -167,6 +167,29 @@ def get_current_user(
     return UserResponse(**user)
 
 
+def get_current_admin(
+    current_user: UserResponse = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    """Require the authenticated user to have the admin role."""
+    is_admin = db.execute(
+        text("""
+            SELECT 1
+            FROM user_roles AS ur
+            JOIN roles AS r ON r.role_id = ur.role_id
+            WHERE ur.user_id = :user_id AND r.role_name = 'admin'
+            LIMIT 1
+        """),
+        {"user_id": current_user.user_id},
+    ).first()
+    if is_admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin role required",
+        )
+    return current_user
+
+
 @router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthResponse:

@@ -9,6 +9,7 @@ export type ProductCategory =
   | 'beauty'
   | 'other'
 export type ProductStatus = 'active' | 'inactive'
+export type SellerApprovalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface User {
   id: number
@@ -46,8 +47,38 @@ export interface ProductPayload {
   status: ProductStatus
 }
 
+export interface Seller {
+  seller_id: number
+  user_id: number
+  full_name: string
+  email: string
+  phone: string | null
+  shop_name: string
+  shop_description: string | null
+  approval_status: SellerApprovalStatus
+  rejection_reason: string | null
+}
+
+export interface AdminOrder {
+  order_id: number
+  created_at: string
+  total_amount: number | string
+  order_status: string
+  customer_name: string
+  customer_email: string
+  item_count: number
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000',
+})
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('paradise_access_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
 })
 
 export const usersApi = {
@@ -72,6 +103,29 @@ export const productsApi = {
   remove: async (id: number) => {
     await api.delete(`/api/admin/products/${id}`)
   },
+}
+
+export const sellersApi = {
+  list: async (search: string, approvalStatus: SellerApprovalStatus | 'all') =>
+    (await api.get<Seller[]>('/api/admin/sellers', {
+      params: {
+        search: search || undefined,
+        approval_status: approvalStatus === 'all' ? undefined : approvalStatus,
+      },
+    })).data,
+  approve: async (id: number) =>
+    (await api.patch<Seller>(`/api/admin/sellers/${id}/approve`)).data,
+  reject: async (id: number, reason: string) =>
+    (await api.patch<Seller>(`/api/admin/sellers/${id}/reject`, { reason })).data,
+}
+
+export const ordersApi = {
+  list: async (search: string, status: string) =>
+    (await api.get<AdminOrder[]>('/api/admin/orders', {
+      params: { search: search || undefined, status: status === 'all' ? undefined : status },
+    })).data,
+  updateStatus: async (id: number, status: string) =>
+    (await api.patch<AdminOrder>(`/api/admin/orders/${id}/status`, { status })).data,
 }
 
 export function getApiError(error: unknown): string {

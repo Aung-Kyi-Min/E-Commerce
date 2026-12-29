@@ -190,7 +190,7 @@ export function UserManagementPage() {
   }
 
   return (
-    <>
+    <div className="management-page">
       <div className="page-header page-header-row">
         <div>
           <p className="eyebrow">Admin workspace</p>
@@ -246,7 +246,7 @@ export function UserManagementPage() {
           </div>
         )}
       </section>
-    </>
+    </div>
   )
 }
 
@@ -380,7 +380,7 @@ export function ProductManagementPage() {
   }
 
   return (
-    <>
+    <div className="management-page">
       <div className="page-header page-header-row">
         <div>
           <p className="eyebrow">Admin workspace</p>
@@ -431,6 +431,6 @@ export function ProductManagementPage() {
           </div>
         )}
       </section>
-    </>
+    </div>
   )
 }

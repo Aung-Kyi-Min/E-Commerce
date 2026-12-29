@@ -1,26 +1,46 @@
 import { useEffect, useState } from 'react'
 import { ClipboardList, Package, Store, Users } from 'lucide-react'
-import { productsApi, type Product, usersApi, type User } from './api'
+import { ordersApi, productsApi, type Product, usersApi, type User } from './api'
+import SellerApprovalPage from './SellerApprovalPage'
+import { ProductManagementPage, UserManagementPage } from './AdminManagementPages'
+import OrderMonitoringPage from './OrderMonitoringPage'
 
 function AdminDashboard() {
   const [users, setUsers] = useState<User[]>([])
   const [products, setProducts] = useState<Product[]>([])
+  const [orderCount, setOrderCount] = useState(0)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const [loggedOut, setLoggedOut] = useState(false)
 
   useEffect(() => {
-    void Promise.all([usersApi.list(''), productsApi.list('')])
-      .then(([userRows, productRows]) => {
+    void Promise.all([usersApi.list(''), productsApi.list(''), ordersApi.list('', 'all')])
+      .then(([userRows, productRows, orderRows]) => {
         setUsers(userRows)
         setProducts(productRows)
+        setOrderCount(orderRows.length)
       })
       .catch(() => {
         setUsers([])
         setProducts([])
+        setOrderCount(0)
       })
   }, [])
 
   const activeProducts = products.filter((product) => product.status === 'active').length
   const activeUsers = users.filter((user) => user.status === 'active').length
   const sellers = users.filter((user) => user.role === 'seller').length
+  const adminPath = window.location.pathname.replace(/\/+$/, '')
+  const navClass = (path: string) => `nav-item${adminPath === path ? ' selected' : ''}`
+  const logOut = () => {
+    window.localStorage.removeItem('paradise_access_token')
+    window.sessionStorage.removeItem('paradise_access_token')
+    setAccountMenuOpen(false)
+    setLoggedOut(true)
+  }
+
+  if (loggedOut) {
+    return <main className="signed-out"><div className="signed-out-card"><span className="brand-mark">P</span><p className="eyebrow">PARADISE ADMIN STUDIO</p><h1>You&apos;re signed out</h1><p>Your admin session has ended.</p><button className="button-primary" onClick={() => { window.location.href = '/' }}>Return to storefront</button></div></main>
+  }
 
   return (
     <div className="app-shell">
@@ -28,15 +48,15 @@ function AdminDashboard() {
         <a className="brand" href="/admindashboard"><span className="brand-mark">P</span><span>Paradise<span className="brand-dot">.</span><small>ADMIN STUDIO</small></span></a>
         <button className="store-switcher" type="button"><span className="store-avatar">P</span><span><b>Paradise Goods</b><small>Administration</small></span><span className="switch-chevron">⌄</span></button>
         <div className="sidebar-nav">
-          <div className="nav-group"><p>MANAGE</p><a className="nav-item selected" href="/admindashboard"><span className="nav-icon">▣</span>Overview</a><a className="nav-item" href="/admin/users"><span className="nav-icon">♙</span>Users</a><a className="nav-item" href="/admin/sellers"><span className="nav-icon">◇</span>Sellers</a><a className="nav-item" href="/admin/products"><span className="nav-icon">▤</span>Products</a><a className="nav-item" href="/admin/orders"><span className="nav-icon">▥</span>Orders</a></div>
+          <div className="nav-group"><p>MANAGE</p><a className={navClass('/admindashboard')} href="/admindashboard"><span className="nav-icon">▣</span>Overview</a><a className={navClass('/admin/users')} href="/admin/users"><span className="nav-icon">♙</span>Users</a><a className={navClass('/admin/sellers')} href="/admin/sellers"><span className="nav-icon">◇</span>Sellers</a><a className={navClass('/admin/products')} href="/admin/products"><span className="nav-icon">▤</span>Products</a><a className={navClass('/admin/orders')} href="/admin/orders"><span className="nav-icon">▥</span>Orders</a></div>
           <div className="nav-group"><p>INSIGHTS</p><a className="nav-item" href="/admindashboard"><span className="nav-icon">↗</span>Analytics</a><a className="nav-item" href="/admindashboard"><span className="nav-icon">⚙</span>Settings</a></div>
         </div>
-        <div className="sidebar-bottom"><div className="help-card"><span>✦</span><b>Need a hand?</b><small>Visit the admin help center</small><button type="button">Get support <span>↗</span></button></div><button className="profile-button" type="button"><span className="profile-avatar">AD</span><span><b>Admin</b><small>Marketplace owner</small></span><span className="profile-more">•••</span></button></div>
+        <div className="sidebar-bottom"><div className="help-card"><span>✦</span><b>Need a hand?</b><small>Visit the admin help center</small><button type="button">Get support <span>↗</span></button></div><div className="account-menu-wrap"><button className="profile-button" type="button" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen(!accountMenuOpen)}><span className="profile-avatar">AD</span><span><b>Admin</b><small>Marketplace owner</small></span><span className="profile-more">•••</span></button>{accountMenuOpen && <div className="account-menu"><button type="button" onClick={() => setAccountMenuOpen(false)}>Account settings</button><button className="logout-action" type="button" onClick={logOut}>↪ &nbsp;Log out</button></div>}</div></div>
       </aside>
       <main className="main-area">
         <header className="topbar"><div className="breadcrumbs"><span>Paradise Goods</span><b>/</b><strong>Admin overview</strong></div><div className="top-actions"><label className="global-search"><span>⌕</span><input placeholder="Search anything..." /><kbd>⌘ K</kbd></label><button className="top-icon" aria-label="Notifications" type="button">♧<i /></button><button className="top-help" type="button">Help center <span>↗</span></button></div></header>
         <div className="page-content">
-    <div className="admin-dashboard-shell">
+          {adminPath === '/admin/sellers' ? <SellerApprovalPage /> : adminPath === '/admin/users' ? <UserManagementPage /> : adminPath === '/admin/products' ? <ProductManagementPage /> : adminPath === '/admin/orders' ? <OrderMonitoringPage /> : <div className="admin-dashboard-shell">
       <header className="admin-dashboard-topbar">
         <div>
           <p className="admin-dashboard-kicker">Paradise / Administration</p>
@@ -53,7 +73,7 @@ function AdminDashboard() {
         <article className="admin-metric-card"><div><span>Total users</span><strong>{users.length}</strong><small>↑ {activeUsers} active accounts</small></div><i className="admin-metric-icon blue"><Users size={17} /></i></article>
         <article className="admin-metric-card"><div><span>Active sellers</span><strong>{sellers}</strong><small>↑ Seller accounts</small></div><i className="admin-metric-icon green"><Store size={17} /></i></article>
         <article className="admin-metric-card"><div><span>Products listed</span><strong>{products.length}</strong><small>↑ {activeProducts} active listings</small></div><i className="admin-metric-icon orange"><Package size={17} /></i></article>
-        <article className="admin-metric-card"><div><span>Orders to monitor</span><strong>0</strong><small>All systems operational</small></div><i className="admin-metric-icon lilac"><ClipboardList size={17} /></i></article>
+        <article className="admin-metric-card"><div><span>Orders to monitor</span><strong>{orderCount}</strong><small>Marketplace orders</small></div><i className="admin-metric-icon lilac"><ClipboardList size={17} /></i></article>
       </section>
 
       <section className="admin-dashboard-grid">
@@ -86,7 +106,7 @@ function AdminDashboard() {
           </div>
         </article>
       </section>
-    </div>
+    </div>}
         </div>
       </main>
     </div>
