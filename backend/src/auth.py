@@ -82,6 +82,7 @@ class UserResponse(BaseModel):
     phone: str | None
     status: str
     role: str = "buyer"
+    role: str = "buyer"
 
 
 class AuthResponse(BaseModel):
@@ -160,9 +161,18 @@ def get_current_user(
 
     user = db.execute(
         text("""
-            SELECT user_id, full_name, email, phone, status
-            FROM users
-            WHERE user_id = :user_id AND status = 'active'
+            SELECT u.user_id, u.full_name, u.email, u.phone, u.status,
+                   COALESCE(
+                       (SELECT r.role_name
+                        FROM user_roles AS ur
+                        JOIN roles AS r ON r.role_id = ur.role_id
+                        WHERE ur.user_id = u.user_id
+                        ORDER BY CASE r.role_name WHEN 'admin' THEN 1 WHEN 'seller' THEN 2 ELSE 3 END
+                        LIMIT 1),
+                       'buyer'
+                   ) AS role
+            FROM users AS u
+            WHERE u.user_id = :user_id AND u.status = 'active'
         """),
         {"user_id": user_id},
     ).mappings().one_or_none()

@@ -6,11 +6,13 @@ import {
   type ProductCategory,
   type ProductPayload,
   type ProductStatus,
+  type Seller,
   type User,
   type UserPayload,
   type UserRole,
   type AccountStatus,
   usersApi,
+  sellersApi,
 } from './api'
 
 const emptyUser: UserPayload = {
@@ -18,6 +20,7 @@ const emptyUser: UserPayload = {
   email: '',
   role: 'customer',
   status: 'active',
+  password: '',
 }
 
 const emptyProduct: ProductPayload = {
@@ -60,6 +63,7 @@ function UserForm({
             email: editingUser.email,
             role: editingUser.role,
             status: editingUser.status,
+            password: '',
           }
         : emptyUser,
     )
@@ -71,10 +75,11 @@ function UserForm({
     setSaving(true)
     setError('')
     try {
+      const payload = editingUser && !form.password ? { ...form, password: undefined } : form
       if (editingUser) {
-        await usersApi.update(editingUser.id, form)
+        await usersApi.update(editingUser.id, payload)
       } else {
-        await usersApi.create(form)
+        await usersApi.create(payload)
       }
       await onSaved()
       onCancel()
@@ -135,6 +140,18 @@ function UserForm({
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
+        </label>
+        <label>
+          Password{editingUser ? ' (optional)' : ''}
+          <input
+            required={!editingUser}
+            minLength={8}
+            type="password"
+            autoComplete={editingUser ? 'new-password' : 'new-password'}
+            value={form.password ?? ''}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+            placeholder={editingUser ? 'Leave blank to keep current password' : 'At least 8 characters'}
+          />
         </label>
       </div>
       {error && <p className="form-error">{error}</p>}
@@ -252,10 +269,12 @@ export function UserManagementPage() {
 
 function ProductForm({
   editingProduct,
+  sellers,
   onCancel,
   onSaved,
 }: {
   editingProduct: Product | null
+  sellers: Seller[]
   onCancel: () => void
   onSaved: () => Promise<void>
 }) {
@@ -273,6 +292,7 @@ function ProductForm({
             stock: editingProduct.stock,
             category: editingProduct.category,
             status: editingProduct.status,
+            seller_id: editingProduct.seller_id,
           }
         : emptyProduct,
     )
@@ -324,6 +344,7 @@ function ProductForm({
             <option value="fashion">Fashion</option>
             <option value="home">Home</option>
             <option value="beauty">Beauty</option>
+            <option value="accessories">Accessories</option>
             <option value="other">Other</option>
           </select>
         </label>
@@ -332,6 +353,13 @@ function ProductForm({
           <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as ProductStatus })}>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
+          </select>
+        </label>
+        <label>
+          Seller
+          <select value={form.seller_id ?? ''} onChange={(event) => setForm({ ...form, seller_id: event.target.value ? Number(event.target.value) : undefined })}>
+            <option value="">Default approved seller</option>
+            {sellers.map((seller) => <option key={seller.seller_id} value={seller.seller_id}>{seller.shop_name}</option>)}
           </select>
         </label>
         <label className="wide-field">
@@ -352,6 +380,7 @@ export function ProductManagementPage() {
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [sellers, setSellers] = useState<Seller[]>([])
 
   async function loadProducts() {
     setLoading(true)
@@ -368,6 +397,10 @@ export function ProductManagementPage() {
   useEffect(() => {
     void loadProducts()
   }, [search])
+
+  useEffect(() => {
+    void sellersApi.list('', 'approved').then(setSellers).catch(() => setSellers([]))
+  }, [])
 
   async function removeProduct(product: Product) {
     if (!window.confirm(`Delete ${product.name}?`)) return
@@ -392,6 +425,7 @@ export function ProductManagementPage() {
       {showForm && (
         <ProductForm
           editingProduct={editingProduct}
+          sellers={sellers}
           onCancel={() => setShowForm(false)}
           onSaved={loadProducts}
         />

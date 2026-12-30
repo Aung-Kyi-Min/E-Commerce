@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from .auth import router as auth_router
 from .auth import UserResponse, get_current_admin
 from .admin_orders import router as admin_orders_router
+from .admin_products import router as admin_products_router
+from .admin_users import router as admin_users_router
 from .database import get_db
 from .orders import router as orders_router
 from .seller_products import router as seller_products_router
@@ -36,6 +38,8 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(orders_router)
 app.include_router(admin_orders_router)
+app.include_router(admin_products_router)
+app.include_router(admin_users_router)
 app.include_router(seller_products_router)
 
 UserRole = Literal["customer", "seller", "admin"]

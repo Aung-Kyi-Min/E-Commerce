@@ -16,7 +16,7 @@ pip install -r requirements.txt
 Run the development server:
 
 ```sh
-uvicorn src.main:app --reload
+../.venv/bin/python -m uvicorn src.main:app --reload
 ```
 
 The API is available at `http://127.0.0.1:8000`; interactive API docs are at `/docs`.
@@ -95,7 +95,7 @@ clients can label paid placement transparently.
 
 ## Authentication API
 
-Start the API from this directory with `uvicorn src.main:app --reload`.
+Start the API from this directory with `../.venv/bin/python -m uvicorn src.main:app --reload`.
 
 ### Customer signup
 
