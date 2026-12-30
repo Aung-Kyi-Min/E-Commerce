@@ -4,7 +4,7 @@ import './App.css'
 type AuthMode = 'signin' | 'signup'
 type AuthResponse = { access_token: string; user: { role: string }; detail?: string }
 
-export default function CustomerAuthPage({ mode }: { mode: AuthMode }) {
+export default function CustomerAuthPage({ mode, onClose, onModeChange, onAuthenticated }: { mode: AuthMode; onClose?: () => void; onModeChange?: (mode: AuthMode) => void; onAuthenticated?: () => void }) {
   const isSignup = mode === 'signup'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -26,7 +26,8 @@ export default function CustomerAuthPage({ mode }: { mode: AuthMode }) {
       if (result.user.role !== 'buyer') throw new Error('Please use the sign-in page for your dashboard account.')
       localStorage.setItem('paradise_access_token', result.access_token)
       localStorage.removeItem('paradise_dashboard_role')
-      window.location.assign('/')
+      if (onAuthenticated) onAuthenticated()
+      else window.location.assign('/')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to continue. Please try again.')
     } finally {
@@ -34,8 +35,9 @@ export default function CustomerAuthPage({ mode }: { mode: AuthMode }) {
     }
   }
 
-  return <main className="dashboard-signin">
+  return <main className={`dashboard-signin ${onClose ? 'customer-auth-overlay' : ''}`}>
     <section className="dashboard-signin-card customer-auth-card">
+      {onClose && <button type="button" className="customer-auth-close" aria-label="Close sign in" onClick={onClose}>×</button>}
       <a className="dashboard-signin-brand" href="/"><span className="brand-mark">P</span><span>Paradise<span className="brand-dot">.</span></span></a>
       <p className="eyebrow">YOUR PARADISE ACCOUNT</p>
       <h1>{isSignup ? 'Create your account' : 'Welcome back'}</h1>
@@ -47,8 +49,8 @@ export default function CustomerAuthPage({ mode }: { mode: AuthMode }) {
         {error && <p className="dashboard-signin-error" role="alert">{error}</p>}
         <button className="dashboard-signin-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'} <span>→</span></button>
       </form>
-      <p className="customer-auth-switch">{isSignup ? 'Already have an account?' : 'New to Paradise?'} <a href={isSignup ? '/signin' : '/signup'}>{isSignup ? 'Sign in' : 'Create an account'}</a></p>
-      <a className="dashboard-signin-back" href="/">← Back to Paradise</a>
+      <p className="customer-auth-switch">{isSignup ? 'Already have an account?' : 'New to Paradise?'} {onModeChange ? <button type="button" onClick={() => onModeChange(isSignup ? 'signin' : 'signup')}>{isSignup ? 'Sign in' : 'Create an account'}</button> : <a href={isSignup ? '/signin' : '/signup'}>{isSignup ? 'Sign in' : 'Create an account'}</a>}</p>
+      {!onClose && <a className="dashboard-signin-back" href="/">← Back to Paradise</a>}
     </section>
   </main>
 }
