@@ -7,8 +7,9 @@ export type ProductCategory =
   | 'fashion'
   | 'home'
   | 'beauty'
+  | 'accessories'
   | 'other'
-export type ProductStatus = 'active' | 'inactive'
+export type ProductStatus = 'active' | 'inactive' | 'draft' | 'archived'
 export type SellerApprovalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface User {
@@ -25,10 +26,13 @@ export interface UserPayload {
   email: string
   role: UserRole
   status: AccountStatus
+  password?: string
 }
 
 export interface Product {
   id: number
+  seller_id: number
+  seller_name: string
   name: string
   description: string
   price: number
@@ -45,6 +49,7 @@ export interface ProductPayload {
   stock: number
   category: ProductCategory
   status: ProductStatus
+  seller_id?: number
 }
 
 export interface Seller {
@@ -67,6 +72,10 @@ export interface AdminOrder {
   customer_name: string
   customer_email: string
   item_count: number
+}
+
+function normalizeProduct(product: Product): Product {
+  return { ...product, price: Number(product.price), stock: Number(product.stock) }
 }
 
 const api = axios.create({
@@ -95,11 +104,11 @@ export const usersApi = {
 
 export const productsApi = {
   list: async (search: string) =>
-    (await api.get<Product[]>('/api/admin/products', { params: { search: search || undefined } })).data,
+    (await api.get<Product[]>('/api/admin/products', { params: { search: search || undefined } })).data.map(normalizeProduct),
   create: async (payload: ProductPayload) =>
-    (await api.post<Product>('/api/admin/products', payload)).data,
+    normalizeProduct((await api.post<Product>('/api/admin/products', payload)).data),
   update: async (id: number, payload: Partial<ProductPayload>) =>
-    (await api.put<Product>(`/api/admin/products/${id}`, payload)).data,
+    normalizeProduct((await api.put<Product>(`/api/admin/products/${id}`, payload)).data),
   remove: async (id: number) => {
     await api.delete(`/api/admin/products/${id}`)
   },

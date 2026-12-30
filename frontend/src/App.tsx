@@ -3,7 +3,7 @@ import './App.css'
 import SellerDashboard from './SellerDashboard'
 import AdminDashboard from './AdminDashboard'
 import DashboardSignIn from './DashboardSignIn'
-import CustomerAuthPage from './CustomerAuthPage'
+import CustomerAuth from './CustomerAuth'
 
 type Product = { id?: number; name: string; category: string; subcategory?: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string; description: string; seller: string; location: string; sellerRating: string; sponsored?: boolean; condition?: string; images?: string[]; features?: string[] }
 type Review = { id: number; reviewer: string; rating: number; comment: string; imageUrl?: string; date: string; verified?: boolean }
@@ -252,6 +252,10 @@ function App() {
     return <AdminDashboard />
   }
 
+  if (customerAuthMode) {
+    return <CustomerAuth mode={customerAuthMode} onClose={() => setCustomerAuthMode(null)} onSwitch={() => setCustomerAuthMode(customerAuthMode === 'signin' ? 'signup' : 'signin')} />
+  }
+
   return (
     <main className="storefront">
       <div className="announcement">Free shipping on orders over $75 <span>*</span> Easy 30-day returns</div>
@@ -324,7 +328,6 @@ function App() {
         </div>
         <div className="footer-bottom"><span>© 2026 Paradise Goods</span><span>Made for the everyday.</span></div>
       </footer>
-      {customerAuthMode && <CustomerAuthPage key={customerAuthMode} mode={customerAuthMode} onClose={() => setCustomerAuthMode(null)} onModeChange={setCustomerAuthMode} onAuthenticated={() => { setClientSession(true); setCustomerAuthMode(null); setPage("home") }} />}
       <div className="floating-actions">{showBackToTop && <button className="back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top" title="Back to top">↑</button>}<button ref={helpButtonRef} className="help-chat-button" onClick={() => setHelpOpen(!helpOpen)} aria-label={helpOpen ? 'Close customer help center' : 'Open customer help center'} aria-expanded={helpOpen} title="Customer help center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.4a8.4 8.4 0 0 1-8.7 8.1 9.4 9.4 0 0 1-3.9-.8l-4.4 1.1 1.2-4A7.7 7.7 0 0 1 3 11.4a8.4 8.4 0 0 1 8.8-8.1 8.4 8.4 0 0 1 8.7 8.1Z" /><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" /></svg></button></div>
       {helpOpen && <aside ref={helpPanelRef} className="help-chat-panel" aria-label="Customer help center"><div className="help-chat-heading"><span>Paradise support</span><button onClick={() => setHelpOpen(false)} aria-label="Close help center">×</button></div><p>Hi there! How can we help you today?</p><a href="mailto:hello@paradise.goods">Contact our customer care team <span>→</span></a><a href="#contact" onClick={() => setHelpOpen(false)}>Visit the help center <span>→</span></a></aside>}
     </main>
