@@ -22,9 +22,16 @@ INSERT INTO user_roles (user_id, role_id) VALUES
 INSERT INTO seller_profiles (seller_id, user_id, shop_name, shop_description, approval_status) VALUES
     (1, 2, 'Sam''s Everyday Goods', 'Useful products for home and daily life.', 'approved');
 
-INSERT INTO products (product_id, seller_id, product_name, description, price, stock_quantity, status, created_at) VALUES
-    (1, 1, 'Insulated Water Bottle', 'A reusable 750 ml stainless steel bottle.', 39.90, 25, 'active', '2026-01-12T08:00:00Z'),
-    (2, 1, 'Cotton Tote Bag', 'A sturdy reusable shopping tote.', 14.50, 40, 'active', '2026-01-12T08:30:00Z');
+INSERT INTO products (
+    product_id, seller_id, product_name, description, price, stock_quantity,
+    status, created_at, image_url, image_urls
+) VALUES
+    (1, 1, 'Insulated Water Bottle', 'A reusable 750 ml stainless steel bottle.', 39.90, 25, 'active', '2026-01-12T08:00:00Z',
+     'https://www.chillys.com/cdn/shop/files/20_B750SSSTL_RS.png?v=1749820739&width=1200',
+     ARRAY['https://www.chillys.com/cdn/shop/files/20_B750SSSTL_RS.png?v=1749820739&width=1200']),
+    (2, 1, 'Cotton Tote Bag', 'A sturdy reusable shopping tote.', 14.50, 40, 'active', '2026-01-12T08:30:00Z',
+     'https://www.swimoutlet.com/cdn/shop/files/9018096812200-natural-1a.jpg?v=1750304703',
+     ARRAY['https://www.swimoutlet.com/cdn/shop/files/9018096812200-natural-1a.jpg?v=1750304703']);
 
 INSERT INTO categories (category_id, category_name) VALUES
     (1, 'Home and Living'),
