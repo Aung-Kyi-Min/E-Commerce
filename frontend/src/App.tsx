@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import SellerDashboard from './SellerDashboard'
 import AdminDashboard from './AdminDashboard'
+import DashboardSignIn from './DashboardSignIn'
 
 type Product = { id?: number; name: string; category: string; subcategory?: string; price: number; oldPrice?: number; rating: string; reviews: number; color: string; emoji: string; badge?: string; description: string; seller: string; location: string; sellerRating: string; sponsored?: boolean; condition?: string; images?: string[]; features?: string[] }
 type Review = { id: number; reviewer: string; rating: number; comment: string; imageUrl?: string; date: string; verified?: boolean }
@@ -216,10 +217,12 @@ function App() {
   const activeFilterBar = activeFilters.length ? <div className="active-filter-bar" aria-label="Selected filters"><span>Selected filters</span>{activeFilters.map((filter) => <button className="filter-chip" key={filter.key} onClick={() => clearFilter(filter.key)}>{filter.label}<span aria-hidden="true">×</span></button>)}<button className="clear-all-filters" onClick={clearAllFilters}>Remove all</button></div> : null
 
   if (window.location.pathname.replace(/\/+$/, '') === '/sellerdashboard') {
+    if (!localStorage.getItem('paradise_access_token') || localStorage.getItem('paradise_dashboard_role') !== 'seller') return <DashboardSignIn role="seller" />
     return <SellerDashboard />
   }
 
   if (['/admin', '/admindashboard', '/admin/sellers', '/admin/users', '/admin/products', '/admin/orders'].includes(window.location.pathname.replace(/\/+$/, ''))) {
+    if (!localStorage.getItem('paradise_access_token') || localStorage.getItem('paradise_dashboard_role') !== 'admin') return <DashboardSignIn role="admin" />
     return <AdminDashboard />
   }
 

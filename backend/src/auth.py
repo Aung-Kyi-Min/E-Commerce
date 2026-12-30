@@ -81,6 +81,7 @@ class UserResponse(BaseModel):
     email: EmailStr
     phone: str | None
     status: str
+    role: str = "buyer"
 
 
 class AuthResponse(BaseModel):
@@ -366,8 +367,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         text("""
             SELECT u.user_id, u.full_name, u.email, u.password_hash, u.phone, u.status
             FROM users AS u
-            JOIN user_roles AS ur ON ur.user_id = u.user_id
-            JOIN roles AS r ON r.role_id = ur.role_id AND r.role_name = 'buyer'
             WHERE lower(u.email) = lower(:identifier)
         """),
         {"identifier": identifier},
@@ -378,7 +377,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     if user["status"] != "active":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is not active")
 
-    user_response = UserResponse(**{key: user[key] for key in UserResponse.model_fields})
+    role = db.execute(
+        text("""SELECT r.role_name FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id
+               WHERE ur.user_id = :user_id ORDER BY CASE r.role_name WHEN 'admin' THEN 1 WHEN 'seller' THEN 2 ELSE 3 END LIMIT 1"""),
+        {"user_id": user["user_id"]},
+    ).scalar_one_or_none()
+    user_response = UserResponse(**{key: user[key] for key in UserResponse.model_fields if key in user}, role=role or "buyer")
     return AuthResponse(access_token=_create_access_token(user_response.user_id, user_response.email), user=user_response)
 
 
