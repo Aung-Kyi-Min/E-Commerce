@@ -24,7 +24,9 @@ from .database import get_db
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
-password_hash = PasswordHash.recommended()
+# New passwords use the recommended Argon2 hasher; keep bcrypt enabled to
+# authenticate accounts created by the SQL sample seed and older deployments.
+password_hash = PasswordHash([*PasswordHash.recommended().hashers, BcryptHasher()])
 bearer_scheme = HTTPBearer(auto_error=False)
 JWT_SECRET = os.getenv("JWT_SECRET", "change-this-development-secret")
 JWT_ALGORITHM = "HS256"
@@ -79,6 +81,7 @@ class UserResponse(BaseModel):
     email: EmailStr
     phone: str | None
     status: str
+    role: str = "buyer"
 
 
 class AuthResponse(BaseModel):
@@ -127,7 +130,8 @@ def _buyer_role_id(db: Session) -> int:
 
 
 def _send_phone_otp(phone: str, purpose: str, code: str) -> str:
-    provider = os.getenv("SMS_PROVIDER", "sns").strip().lower()
+    # Local development should work without AWS credentials; production can opt in to SNS.
+    provider = os.getenv("SMS_PROVIDER", "console").strip().lower()
     if provider == "console":
         logger.warning("DEV ONLY OTP (%s) for phone ending %s: %s", purpose, phone[-4:], code)
         return "console"
@@ -165,6 +169,29 @@ def get_current_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
     return UserResponse(**user)
+
+
+def get_current_admin(
+    current_user: UserResponse = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    """Require the authenticated user to have the admin role."""
+    is_admin = db.execute(
+        text("""
+            SELECT 1
+            FROM user_roles AS ur
+            JOIN roles AS r ON r.role_id = ur.role_id
+            WHERE ur.user_id = :user_id AND r.role_name = 'admin'
+            LIMIT 1
+        """),
+        {"user_id": current_user.user_id},
+    ).first()
+    if is_admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin role required",
+        )
+    return current_user
 
 
 @router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
@@ -340,8 +367,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         text("""
             SELECT u.user_id, u.full_name, u.email, u.password_hash, u.phone, u.status
             FROM users AS u
-            JOIN user_roles AS ur ON ur.user_id = u.user_id
-            JOIN roles AS r ON r.role_id = ur.role_id AND r.role_name = 'buyer'
             WHERE lower(u.email) = lower(:identifier)
         """),
         {"identifier": identifier},
@@ -352,7 +377,12 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     if user["status"] != "active":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is not active")
 
-    user_response = UserResponse(**{key: user[key] for key in UserResponse.model_fields})
+    role = db.execute(
+        text("""SELECT r.role_name FROM user_roles ur JOIN roles r ON r.role_id = ur.role_id
+               WHERE ur.user_id = :user_id ORDER BY CASE r.role_name WHEN 'admin' THEN 1 WHEN 'seller' THEN 2 ELSE 3 END LIMIT 1"""),
+        {"user_id": user["user_id"]},
+    ).scalar_one_or_none()
+    user_response = UserResponse(**{key: user[key] for key in UserResponse.model_fields if key in user}, role=role or "buyer")
     return AuthResponse(access_token=_create_access_token(user_response.user_id, user_response.email), user=user_response)
 
 

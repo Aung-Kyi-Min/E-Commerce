@@ -24,12 +24,19 @@ The API is available at `http://127.0.0.1:8000`; interactive API docs are at `/d
 ## PostgreSQL connection
 
 The SQLAlchemy engine and request session dependency are in `src/database.py`.
-Set `DATABASE_URL` to your PostgreSQL connection string before starting the API:
+Copy `.env.example` to `.env` and set your local PostgreSQL credentials there:
 
 ```sh
-$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5432/Paradise"
+cp .env.example .env
+# Edit .env and replace YOUR_PASSWORD with the password for your local postgres user.
+$env:DATABASE_URL = "postgresql://YOUR_USER:YOUR_PASSWORD@localhost:5433/Paradise"
 $env:JWT_SECRET = "use-a-long-random-secret-in-production"
 ```
+
+The API loads `backend/.env` automatically when it starts. You can also set
+`DATABASE_URL` in your shell instead; an environment variable takes precedence.
+The default connection string is only a fallback for local setups that use
+`postgres` as both the username and password. The local default port is `5433`.
 
 If your PostgreSQL password contains `%`, URL-encode it as `%25` (for example,
 `akm1234%` becomes `akm1234%25`).
@@ -54,6 +61,37 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_phone_otp.sql
 
 Use `Depends(get_db)` from `src.database` in route handlers to receive a
 request-scoped SQLAlchemy session.
+
+## Marketplace catalog API
+
+Apply `database/migrations/002_marketplace_catalog.sql` after the initial
+schema to add category hierarchy, listing condition/discount metadata, and
+seller-funded promotion support. Then apply
+`database/migrations/003_product_detail_media.sql` for seller-managed product
+features and gallery views. Apply
+`database/migrations/004_product_reviews.sql` to enable review and feedback
+queries.
+
+- `GET /catalog/categories` — category tree rows and active-listing counts.
+- `GET /catalog/products` — paginated listings. Supports `q`, `category`,
+  `min_price`, `max_price`, `condition` (`new`, `like_new`, `good`, `fair`),
+  `sort` (`featured`, `newest`, `price_asc`, `price_desc`, `popular`), `page`,
+  and `page_size` (1–60). Returns `{items, page, page_size, total, pages}`.
+- `GET /catalog/featured?limit=8` — popular listings for the home page.
+- `GET /catalog/products/{product_id}` — active listing details.
+- `GET /catalog/products/{product_id}/reviews?page=1&page_size=5` — newest published feedback, paginated with reviewer and optional photo.
+- `GET /catalog/sellers?q=...` — approved seller shops and active listing counts.
+
+Product detail responses include seller-managed `description`, `features`,
+`condition`, and `image_urls`. Sellers should provide distinct front, side,
+back, and close-up images (up to four); the storefront labels each view and
+shows a clear empty state when a view has not been uploaded.
+
+Only active, in-stock products from approved seller profiles are discoverable.
+Promotion records are only shown as sponsored while active, within their date
+window, and with budget remaining. A promotion never substitutes for seller
+approval or listing availability; the API marks it with `sponsored: true` so
+clients can label paid placement transparently.
 
 ## Authentication API
 
@@ -98,7 +136,7 @@ Phone signup and phone signin use these endpoints:
 - `POST /auth/phone/send-otp` with `purpose` set to `signup` or `signin` and an E.164 phone such as `+60123456789`. Signup also sends `full_name`, `email`, and `password`.
 - `POST /auth/phone/verify-otp` with the same purpose, phone, and six-digit code. Signup verification also sends `full_name`, `email`, and `password`.
 
-For signup, send `full_name`, `email`, and `password` with the send-code request too. AWS SNS sends the SMS. Configure AWS credentials through the AWS SDK credential chain and set `AWS_REGION` (or `AWS_DEFAULT_REGION`). The code expires after five minutes and can be resent after 30 seconds.
+For signup, send `full_name`, `email`, and `password` with the send-code request too. Local development uses `SMS_PROVIDER=console` and prints the six-digit code in the backend terminal. For real SMS delivery, set `SMS_PROVIDER=sns`, configure AWS credentials through the AWS SDK credential chain, and set `AWS_REGION` (or `AWS_DEFAULT_REGION`). The code expires after five minutes and can be resent after 30 seconds.
 
 For local development without an SMS provider, set `SMS_PROVIDER=console` before starting the API. The code is printed in the backend terminal and can be entered in the UI. This mode does not send a real SMS. Use `SMS_PROVIDER=sns` (the default) with AWS credentials and a region for real delivery.
 
